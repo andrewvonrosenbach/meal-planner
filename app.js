@@ -537,7 +537,7 @@ function MealPlanner({ currentWeek, generateWeek, onSwap, clearWeek, recipes, st
     const hasEnoughRecipes = healthyRecipesCount >= healthyMeals && comfortRecipesCount >= comfortMeals;
 
     const generateShoppingList = () => {
-        if (!currentWeek) return '';
+        if (!currentWeek) return { text: '', html: '' };
 
         const allRecipesForWeek = [];
         currentWeek.forEach(m => {
@@ -546,45 +546,61 @@ function MealPlanner({ currentWeek, generateWeek, onSwap, clearWeek, recipes, st
         });
         const { recipeIngredients, staples: weekStaples } = identifyCommonIngredients(allRecipesForWeek, staples);
 
-        let output = '';
+        let text = '';
+        let html = '<meta charset="utf-8">';
 
         // Add ingredients by recipe (non-staples only)
         recipeIngredients.forEach(({ recipe, ingredients }) => {
             const nonStapleIngredients = ingredients.filter(ing => !isStaple(ing, staples));
 
             if (nonStapleIngredients.length > 0) {
-                output += `─── ${recipe.name.toUpperCase()} ───\n\n`;
+                const heading = `─── ${recipe.name.toUpperCase()} ───`;
+                text += `${heading}\n\n`;
+                html += `<p><strong>${heading}</strong></p><ul>`;
                 nonStapleIngredients.forEach(ing => {
-                    output += `☐ ${ing}\n`;
+                    text += `${ing}\n`;
+                    html += `<li><input type="checkbox"> ${ing}</li>`;
                 });
-                output += '\n';
+                text += '\n';
+                html += '</ul>';
             }
         });
 
         // Add staples section at the bottom
         if (weekStaples.length > 0) {
-            output += '═══ STAPLES NEEDED ═══\n\n';
+            const staplesHeading = '═══ STAPLES NEEDED ═══';
+            text += `${staplesHeading}\n\n`;
+            html += `<p><strong>${staplesHeading}</strong></p><ul>`;
 
-            // Deduplicate staples
             const uniqueStaples = new Set();
             weekStaples.forEach(({ ingredient }) => {
                 uniqueStaples.add(ingredient);
             });
 
             uniqueStaples.forEach(staple => {
-                output += `☐ ${staple}\n`;
+                text += `${staple}\n`;
+                html += `<li><input type="checkbox"> ${staple}</li>`;
             });
+            html += '</ul>';
         }
 
-        return output.trim();
+        return { text: text.trim(), html };
     };
-    
-    const copyToClipboard = () => {
-        const list = generateShoppingList();
-        navigator.clipboard.writeText(list).then(() => {
-            setCopySuccess(true);
-            setTimeout(() => setCopySuccess(false), 2000);
-        });
+
+    const copyToClipboard = async () => {
+        const { text, html } = generateShoppingList();
+        try {
+            await navigator.clipboard.write([
+                new ClipboardItem({
+                    'text/plain': new Blob([text], { type: 'text/plain' }),
+                    'text/html': new Blob([html], { type: 'text/html' }),
+                })
+            ]);
+        } catch {
+            await navigator.clipboard.writeText(text);
+        }
+        setCopySuccess(true);
+        setTimeout(() => setCopySuccess(false), 2000);
     };
 
     const handleSavePlan = () => {
@@ -729,7 +745,7 @@ function MealPlanner({ currentWeek, generateWeek, onSwap, clearWeek, recipes, st
                 
                 <div className="shopping-list-container">
                     <div className="shopping-list">
-                        {generateShoppingList()}
+                        {generateShoppingList().text}
                     </div>
                     <button 
                         className={`btn btn-full ${copySuccess ? 'copy-success' : 'btn-primary'}`}
