@@ -1,0 +1,24 @@
+# Environment variables
+.env
+.env.local
+.env*.local
+
+# Vercel
+.vercel
+
+# Node modules
+node_modules
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+
+# Claude Code
+.claude
+
+# Personal data
+meal_planner_redis.json
