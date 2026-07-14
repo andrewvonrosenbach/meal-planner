@@ -15,7 +15,7 @@ const loadData = async () => {
     }
     if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || body.details || `HTTP ${res.status}`);
+        throw new Error(body.details || body.error || `HTTP ${res.status}`);
     }
     return { data: await res.json() };
 };
